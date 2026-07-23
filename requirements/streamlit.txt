@@ -1,0 +1,5 @@
+# NOTE: The Streamlit frontend has been replaced with a native HTML/CSS/JS
+# frontend served directly by FastAPI. This file is kept for reference only.
+# Use requirements/api.txt to install all dependencies needed to run the server.
+-r base.txt
+requests==2.31.0

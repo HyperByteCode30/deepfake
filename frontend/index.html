@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deepfake Detector — Image Analysis</title>
+  <meta name="description" content="AI-powered deepfake detection. Upload a face image and instantly find out if it's real or AI-generated using MobileNetV2 with Grad-CAM explanations." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔍</text></svg>" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+<!-- ── Navigation ──────────────────────────────────────────────── -->
+<nav class="navbar" role="navigation" aria-label="Main navigation">
+  <a href="index.html" class="nav-logo" aria-label="Deepfake Detector Home">
+    <div class="logo-icon" aria-hidden="true">🔍</div>
+    <span class="logo-text">Deepfake<span>Detector</span></span>
+  </a>
+
+  <div class="nav-tabs" role="tablist">
+    <a href="index.html" class="nav-tab active" role="tab" aria-selected="true" id="tab-image">
+      🖼️ Image Detection
+      <span class="nav-badge">MobileNetV2</span>
+    </a>
+    <a href="video.html" class="nav-tab" role="tab" aria-selected="false" id="tab-video">
+      🎥 Video Detection
+      <span class="nav-badge">CNN+BiLSTM</span>
+    </a>
+  </div>
+</nav>
+
+<!-- ── Hero ─────────────────────────────────────────────────────── -->
+<header class="hero">
+  <div class="hero-eyebrow" aria-label="Feature label">
+    <span>⚡</span> Neural Analysis Engine
+  </div>
+  <h1 class="hero-title">
+    Detect Deepfakes<br />
+    in <span class="gradient-text">Seconds</span>
+  </h1>
+  <p class="hero-subtitle">
+    Upload any face image. Our MobileNetV2 model analyzes spatial artifacts, 
+    texture inconsistencies, and renders an explainable Grad-CAM heatmap.
+  </p>
+</header>
+
+<!-- ── Main ─────────────────────────────────────────────────────── -->
+<main class="main-content" id="main">
+
+  <!-- Upload Card -->
+  <section class="glass-card" aria-label="Image upload">
+    <h2 class="card-title">
+      <span class="card-title-icon">🖼️</span>
+      Upload Image for Analysis
+    </h2>
+
+    <!-- Drop Zone -->
+    <div class="upload-zone" id="dropZone" role="button" tabindex="0"
+         aria-label="Drop zone for image upload" aria-describedby="uploadFormats">
+      <span class="upload-icon" aria-hidden="true">📸</span>
+      <div class="upload-title">Drop your image here</div>
+      <div class="upload-subtitle">or click to browse files from your computer</div>
+      <button class="upload-btn" id="browseBtn" type="button">
+        <span>📂</span> Browse Files
+      </button>
+      <div class="upload-formats" id="uploadFormats">
+        Supported formats: JPG · JPEG · PNG · WEBP &nbsp;|&nbsp; Max size: 10 MB
+      </div>
+    </div>
+    <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp"
+           aria-label="Image file input" />
+
+    <!-- Preview + Meta -->
+    <div class="preview-area" id="previewArea" aria-live="polite">
+      <div class="preview-image-box">
+        <img id="previewImg" src="" alt="Uploaded image preview" />
+        <div class="preview-label">Preview</div>
+      </div>
+      <div class="preview-info">
+        <div class="file-meta" id="fileMeta">
+          <div class="file-meta-item">
+            <span class="file-meta-label">Name</span>
+            <span class="file-meta-value" id="metaName">—</span>
+          </div>
+          <div class="file-meta-item">
+            <span class="file-meta-label">Size</span>
+            <span class="file-meta-value" id="metaSize">—</span>
+          </div>
+          <div class="file-meta-item">
+            <span class="file-meta-label">Type</span>
+            <span class="file-meta-value" id="metaType">—</span>
+          </div>
+        </div>
+        <button class="analyze-btn" id="analyzeBtn" type="button" disabled
+                aria-label="Start deepfake analysis">
+          <span>🔬</span> Analyze Image
+        </button>
+        <button class="change-file-btn" id="changeFileBtn" type="button"
+                aria-label="Change selected file">
+          <span>🔄</span> Change File
+        </button>
+      </div>
+    </div>
+
+    <!-- Scanning Progress -->
+    <div class="scan-progress" id="scanProgress" aria-live="polite" aria-busy="true">
+      <div class="scan-title">🧠 Neural Analysis in Progress...</div>
+      <div class="scan-subtitle">Please wait while the model examines your image</div>
+      <div class="progress-bar-track">
+        <div class="progress-bar-fill" id="progressFill"></div>
+      </div>
+      <div class="scan-steps" role="list">
+        <div class="scan-step" id="step1" role="listitem">
+          <div class="step-dot"></div> Preprocessing
+        </div>
+        <div class="scan-step" id="step2" role="listitem">
+          <div class="step-dot"></div> Face Detection
+        </div>
+        <div class="scan-step" id="step3" role="listitem">
+          <div class="step-dot"></div> MobileNetV2
+        </div>
+        <div class="scan-step" id="step4" role="listitem">
+          <div class="step-dot"></div> Verdict
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Error Box -->
+  <div class="error-box" id="errorBox" role="alert" aria-live="assertive">
+    <span class="error-icon">⚠️</span>
+    <div>
+      <div class="error-title">Analysis Failed</div>
+      <div class="error-msg" id="errorMsg">An unexpected error occurred.</div>
+    </div>
+  </div>
+
+  <!-- Result Section -->
+  <section class="result-section" id="resultSection" aria-label="Detection results" aria-live="polite">
+
+    <!-- Verdict Card -->
+    <div class="glass-card" style="padding: 0; overflow: hidden; margin-bottom: 24px;">
+      <div class="verdict-card" id="verdictCard" role="status">
+        <span class="verdict-emoji" id="verdictEmoji" aria-hidden="true"></span>
+        <div class="verdict-badge" id="verdictLabel" aria-live="polite"></div>
+        <div class="verdict-label">Deepfake Detection Result</div>
+
+        <div class="confidence-ring-wrap" aria-label="Confidence score ring">
+          <div class="confidence-ring">
+            <svg class="ring-svg" viewBox="0 0 100 100" aria-hidden="true">
+              <circle class="ring-bg" cx="50" cy="50" r="45" />
+              <circle class="ring-fill" id="ringFill" cx="50" cy="50" r="45" />
+            </svg>
+            <div class="ring-label">
+              <div class="ring-percent" id="ringPercent">0%</div>
+              <div class="ring-text">Confidence</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="verdict-meta">
+          <div class="meta-item">
+            <div class="meta-value" id="metaScore" style="font-size:22px;">—</div>
+            <div class="meta-label">Raw Score</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-value" id="metaThreshold" style="font-size:22px;">0.5</div>
+            <div class="meta-label">Threshold</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-value" id="metaModel" style="font-size:22px; font-size:14px; padding-top:4px;">—</div>
+            <div class="meta-label">Model</div>
+          </div>
+        </div>
+
+        <div class="time-badge" id="timeBadge" aria-label="Processing time">⏱ —</div>
+      </div>
+    </div>
+
+    <!-- Grad-CAM Explanation -->
+    <div class="glass-card" id="gradcamSection" style="display:none;" aria-label="Grad-CAM heatmap visualization">
+      <h2 class="card-title">
+        <span class="card-title-icon">🔥</span>
+        Grad-CAM — Where the Model is Looking
+      </h2>
+      <p style="font-size:13px; color: var(--text-muted); margin-bottom: 20px;">
+        Red and yellow regions indicate areas the model weighted most heavily in its decision.
+      </p>
+      <div class="gradcam-grid">
+        <div class="gradcam-panel">
+          <img class="gradcam-img" id="gradcamOriginal" src="" alt="Original face" />
+          <div class="gradcam-caption">Original Face</div>
+        </div>
+        <div class="gradcam-panel">
+          <img class="gradcam-img" id="gradcamHeatmap" src="" alt="Activation heatmap" />
+          <div class="gradcam-caption">Heatmap</div>
+        </div>
+        <div class="gradcam-panel">
+          <img class="gradcam-img" id="gradcamOverlay" src="" alt="Heatmap overlay on face" />
+          <div class="gradcam-caption">Overlay</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- What we detect info -->
+    <div class="glass-card" aria-label="How it works information">
+      <h2 class="card-title">
+        <span class="card-title-icon">ℹ️</span>
+        How Image Detection Works
+      </h2>
+      <div class="info-row">
+        <div class="info-card">
+          <div class="info-card-title"><span>✅</span> Can Detect</div>
+          <ul class="info-list">
+            <li><span class="check">✓</span> GAN-generated faces (StyleGAN, DALLE)</li>
+            <li><span class="check">✓</span> FaceSwap & DeepFaceLab deepfakes</li>
+            <li><span class="check">✓</span> Face2Face reenactment videos</li>
+            <li><span class="check">✓</span> Neural texture synthesis artifacts</li>
+          </ul>
+        </div>
+        <div class="info-card">
+          <div class="info-card-title"><span>⚠️</span> Best Results With</div>
+          <ul class="info-list">
+            <li><span class="warn">▸</span> Clear, front-facing face images</li>
+            <li><span class="warn">▸</span> Good lighting conditions</li>
+            <li><span class="warn">▸</span> Single face per image</li>
+            <li><span class="warn">▸</span> High resolution (≥224×224px)</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+</main>
+
+<!-- ── Footer ────────────────────────────────────────────────────── -->
+<footer class="footer" role="contentinfo">
+  <div class="footer-chips">
+    <div class="chip"><span class="chip-dot"></span> MobileNetV2</div>
+    <div class="chip"><span class="chip-dot"></span> Grad-CAM</div>
+    <div class="chip"><span class="chip-dot"></span> TensorFlow</div>
+    <div class="chip"><span class="chip-dot"></span> Confidence Ensemble</div>
+  </div>
+  <p class="footer-text">Deepfake Detector · Neural AI Media Authentication · For research &amp; educational use</p>
+</footer>
+
+<!-- ── Toast Container ───────────────────────────────────────────── -->
+<div class="toast-container" id="toastContainer" aria-live="polite" role="region" aria-label="Notifications"></div>
+
+<script src="js/main.js"></script>
+</body>
+</html>

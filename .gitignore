@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.env
+checkpoints/
+dataset/
+video_dataset/
+*.keras
+*.h5
+training_log.csv
+*.png

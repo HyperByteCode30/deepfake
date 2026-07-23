@@ -1,0 +1,29 @@
+version: '3.8'
+
+services:
+
+  # ── FastAPI Backend + HTML Frontend (single container) ───────────────────
+  # The API serves both JSON endpoints (/predict/image, /predict/video)
+  # AND the HTML/CSS/JS frontend at /app/index.html via StaticFiles.
+  api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.api
+    container_name: deepfake_api
+    ports:
+      - "8000:8000"         # host:container — visit http://localhost:8000
+    volumes:
+      - ./checkpoints:/app/checkpoints:ro   # ro = read-only, models don't write
+    environment:
+      - MODEL_STRATEGY=confidence
+      - LOG_LEVEL=info
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s     # give TensorFlow 60s to load models
+
+volumes:
+  checkpoints:
